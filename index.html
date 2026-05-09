@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOL Swap Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #1f1f2e;
+    --accent: #7c6af7;
+    --accent-dim: #3d3578;
+    --green: #22c55e;
+    --red: #f43f5e;
+    --text: #e2e2f0;
+    --muted: #6b6b8a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* API Key Banner */
+  #api-banner {
+    background: linear-gradient(135deg, #1a1030 0%, #0f0f1e 100%);
+    border-bottom: 1px solid var(--accent-dim);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  #api-banner.hidden { display: none; }
+  #api-banner label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #api-banner span.tag {
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  #api-key-input {
+    flex: 1;
+    max-width: 420px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #api-key-input:focus { border-color: var(--accent); }
+  #save-key-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 18px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  #save-key-btn:hover { opacity: 0.85; }
+
+  /* Main layout */
+  #app {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  #sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  #sidebar-header {
+    padding: 16px 14px 10px;
+    flex-shrink: 0;
+  }
+  #sidebar-header h2 {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  #search {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--muted); }
+  #kol-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0 12px;
+  }
+  #kol-list::-webkit-scrollbar { width: 4px; }
+  #kol-list::-webkit-scrollbar-track { background: transparent; }
+  #kol-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .kol-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.1s;
+    border-left: 2px solid transparent;
+  }
+  .kol-item:hover { background: var(--surface2); }
+  .kol-item.active {
+    background: rgba(124, 106, 247, 0.1);
+    border-left-color: var(--accent);
+  }
+  .kol-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .kol-info { min-width: 0; }
+  .kol-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kol-handle {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sidebar-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #change-key-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--mono);
+    text-decoration: underline;
+    padding: 0;
+  }
+  #change-key-btn:hover { color: var(--accent); }
+
+  /* Main content */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Topbar */
+  #topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    min-height: 64px;
+  }
+  #topbar-left { display: flex; align-items: center; gap: 14px; }
+  #kol-display-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  #kol-display-handle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+  #kol-display-wallet {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .sol-badge {
+    background: linear-gradient(135deg, #9945ff, #14f195);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  #refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  #refresh-btn:hover { border-color: var(--accent); background: rgba(124,106,247,0.08); }
+  #refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .refresh-icon { font-size: 14px; display: inline-block; transition: transform 0.4s; }
+  .spinning { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Content area */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+  }
+  #content::-webkit-scrollbar { width: 6px; }
+  #content::-webkit-scrollbar-track { background: transparent; }
+  #content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Empty state */
+  #empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  #empty-state .big-icon { font-size: 48px; opacity: 0.3; }
+
+  /* Stats row */
+  #stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-value.accent { color: var(--accent); }
+
+  /* Loading state */
+  #loading-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 0;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  #loading-state.visible { display: flex; }
+  .loader {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* Error state */
+  #error-state {
+    display: none;
+    background: rgba(244, 63, 94, 0.08);
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    align-items: center;
+    gap: 14px;
+  }
+  #error-state.visible { display: flex; }
+  #error-msg { color: var(--red); font-size: 14px; flex: 1; }
+  #retry-btn {
+    background: rgba(244, 63, 94, 0.15);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: var(--red);
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: background 0.15s;
+  }
+  #retry-btn:hover { background: rgba(244, 63, 94, 0.25); }
+
+  /* Swap table */
+  #table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #table-wrap thead th {
+    padding: 11px 14px;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  #table-wrap tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  #table-wrap tbody tr:last-child { border-bottom: none; }
+  #table-wrap tbody tr:hover { background: rgba(255,255,255,0.02); }
+  #table-wrap tbody td {
+    padding: 10px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  .td-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    width: 36px;
+  }
+  .td-time {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .td-arrow { color: var(--muted); font-size: 14px; }
+  .td-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .td-tx a {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent-dim);
+    transition: border-color 0.1s;
+  }
+  .td-tx a:hover { border-color: var(--accent); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .pill-red {
+    background: rgba(244, 63, 94, 0.12);
+    color: var(--red);
+    border: 1px solid rgba(244, 63, 94, 0.2);
+  }
+  .pill-green {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--green);
+    border: 1px solid rgba(34, 197, 94, 0.18);
+  }
+  .pill-sym { font-weight: 700; }
+  .pill-amt { opacity: 0.8; }
+
+  #data-section { display: none; }
+  #data-section.visible { display: block; }
+</style>
+</head>
+<body>
+
+<!-- API Key Banner -->
+<div id="api-banner">
+  <span class="tag">BIRDEYE</span>
+  <label for="api-key-input">Enter your Birdeye API key to start tracking swaps</label>
+  <input id="api-key-input" type="password" placeholder="api_key_xxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+  <button id="save-key-btn">Save Key</button>
+</div>
+
+<div id="app">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <h2>KOL Wallets</h2>
+      <input id="search" type="text" placeholder="Search name or handle…">
+    </div>
+    <div id="kol-list"></div>
+    <div id="sidebar-footer">
+      <button id="change-key-btn">Change API key</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div id="main">
+    <!-- Topbar -->
+    <div id="topbar">
+      <div id="topbar-left">
+        <div id="kol-display-name" style="color:var(--muted);font-size:14px;font-weight:400;">Select a KOL to view swaps</div>
+        <div id="kol-display-handle" style="display:none;font-family:var(--mono);font-size:12px;color:var(--accent);"></div>
+        <div id="kol-display-wallet" style="display:none;font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surface2);padding:3px 8px;border-radius:4px;border:1px solid var(--border);"></div>
+        <span class="sol-badge">SOLANA</span>
+      </div>
+      <button id="refresh-btn" disabled>
+        <span class="refresh-icon">↻</span> Refresh
+      </button>
+    </div>
+
+    <!-- Content -->
+    <div id="content">
+      <div id="empty-state">
+        <div class="big-icon">⬡</div>
+        <div>Pick a wallet from the sidebar</div>
+      </div>
+
+      <div id="loading-state">
+        <div class="loader"></div>
+        <div id="loading-msg">Fetching swaps…</div>
+      </div>
+
+      <div id="error-state">
+        <div id="error-msg"></div>
+        <button id="retry-btn">Retry</button>
+      </div>
+
+      <div id="data-section">
+        <div id="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Total Swaps</div>
+            <div class="stat-value accent" id="stat-count">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Volume</div>
+            <div class="stat-value" id="stat-volume">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Swap Size</div>
+            <div class="stat-value" id="stat-avg">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Last Activity</div>
+            <div class="stat-value" id="stat-last">—</div>
+          </div>
+        </div>
+
+        <div id="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="td-num">#</th>
+                <th>Time</th>
+                <th>Sold</th>
+                <th></th>
+                <th>Bought</th>
+                <th>Value USD</th>
+                <th>Tx</th>
+              </tr>
+            </thead>
+            <tbody id="swap-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KOLS = [
+  {name:"Cooker",twitter:"@CookerFlips",wallet:"8deJ9xeUvXSJwicYptA9mHsU2rN2pDx37KWzkDkEXhU6"},
+  {name:"Pow",twitter:"@traderpow",wallet:"8zFZHuSRuDpuAR7J6FzwyF3vKNx4CVW3DFHJerQhc7Zd"},
+  {name:"Brox",twitter:"@ohbrox",wallet:"7VBTpiiEjkwRbRGHJFUz6o5fWuhPFtAmy8JGhNqwHNnn"},
+  {name:"Tobx",twitter:"@TobxG",wallet:"HmBmSYwYEgEZuBUYuDs9xofyqBAkw4ywugB1d7R7sTGh"},
+  {name:"Dex",twitter:"@igndex",wallet:"mW4PZB45isHmnjGkLpJvjKBzVS5NXzTJ8UDyug4gTsM"},
+  {name:"Gake",twitter:"@Ga__ke",wallet:"DNfuF1L62WWyW3pNakVkyGGFzVVhj4Yr52jSmdTyeBHm"},
+  {name:"Nach",twitter:"@NachSOL",wallet:"ATKi3ZvMbo31pbgBgGSGQPDPKEbQ4oGzoDrwG2sms56k"},
+  {name:"Bastille",twitter:"@BastilleBtc",wallet:"3kebnKw7cPdSkLRfiMEALyZJGZ4wdiSRvmoN4rD1yPzV"},
+  {name:"Ansem",twitter:"@blknoiz06",wallet:"AVAZvHLR2PcWpDf8BXY4rVxNHYRBytycHkcB5z5QNXYm"},
+  {name:"OGAntD",twitter:"@0GAntD",wallet:"215nhcAHjQQGgwpQSJQ7zR26etbjjtVdW74NLzwEgQjP"},
+  {name:"ChartFu",twitter:"@ChartFuMonkey",wallet:"7i7vHEv87bs135DuoJVKe9c7abentawA5ydfWcWc8iY2"},
+  {name:"Zyaf",twitter:"@0xZyaf",wallet:"F5TjPySiUJMdvqMZHnPP85Rc1vErDGV5FR5P2vdVm429"},
+  {name:"Shocked JS",twitter:"@ShockedJS",wallet:"6m5sW6EAPAHncxnzapi1ZVJNRb9RZHQ3Bj7FD84X9rAF"},
+  {name:"Gorilla Capital",twitter:"@gorillacapsol",wallet:"DpNVrtA3ERfKzX4F8Pi2CVykdJJjoNxyY5QgoytAwD26"},
+  {name:"Insentos",twitter:"@insentos",wallet:"7SDs3PjT2mswKQ7Zo4FTucn9gJdtuW4jaacPA65BseHS"},
+  {name:"S",twitter:"@runitbackghost",wallet:"ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1"},
+  {name:"Cuh",twitter:"@quarsays",wallet:"9AqzsYXj1M2z8shG6resmM7LNM6GdvsjcjhjRUPc1dNf"},
+  {name:"Levis",twitter:"@LevisNFT",wallet:"GwoFJFjUTUSWq2EwTz4P2Sznoq9XYLrf8t4q5kbTgZ1R"},
+  {name:"Duke",twitter:"@dukezfn",wallet:"DeVjHYTEZEi7Wvcvfjz8KZMzpuZpijABgutSfXn1BxjX"},
+  {name:"Lowskii",twitter:"@Lowskii_gg",wallet:"41uh7g1DxYaYXdtjBiYCHcgBniV9Wx57b7HU7RXmx1Gg"},
+  {name:"Mog",twitter:"@10piecedawg",wallet:"c3XGUoDSBaJDA8qaJ5pUkCnamMERwZLJBVjxdkNepGo"},
+  {name:"Henn100x",twitter:"@henn100x",wallet:"FRbUNvGxYNC1eFngpn7AD3f14aKKTJVC6zSMtvj2dyCS"},
+  {name:"Daumen",twitter:"@daumeneth",wallet:"8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5"},
+  {name:"Ferb",twitter:"@ferbsol",wallet:"m7Kaas3Kd8FHLnCioSjCoSuVDReZ6FDNBVM6HTNYuF7"},
+  {name:"Jay",twitter:"@BitBoyJay",wallet:"HwRnKq7RPtKHvX9wyHsc1zvfHtGjPQa5tyZtGtbvfXE"},
+  {name:"Profitier",twitter:"@profitierr",wallet:"FbvUU5qvD9JsU9jp3KDweCpZiVZHLoQBQ1PPCAAbd6FB"},
+  {name:"Aroa",twitter:"@AroaOnSol",wallet:"Aen6LKc7sGVPTyjMd5cu9B9XVjL7m9pnvAiP2ZNJC4GZ"},
+  {name:"Jidn",twitter:"@jidn_w",wallet:"3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE"},
+  {name:"Roxo",twitter:"@RoxoXBT",wallet:"AE3tJDEyUdwBM8ZoUb3iCo563gMbq26JtckfvjcVZbSa"},
+  {name:"Bolivian",twitter:"@_bolivian",wallet:"5AyJw1VNDgTho2chipbVmuGqTuX1fCvVkLneChQkQrw8"},
+  {name:"Jazz",twitter:"@youngjazzeth",wallet:"Ds8mcuP5r2phg596mLui3ti3PJtVvFRw19Eo9UFdJ5Bc"},
+  {name:"Issa",twitter:"@issathecooker",wallet:"2BU3NAzgRA2gg2MpzwwXpA8X4CCRaLgrf6TY1FKfJPX2"},
+  {name:"Dutch",twitter:"@0xDutch_",wallet:"9vWutdTBs66hWkeCmxaLFpkKy4q5RSe8DsFjfdxj5yFA"},
+  {name:"Dolo",twitter:"@doloxbt",wallet:"5wcc13mXoyqe6qh2iHH5GFknojoJ7y13ZPx9K4NXTuo3"},
+  {name:"Beaver",twitter:"@beaverd",wallet:"GM7Hrz2bDq33ezMtL6KGidSWZXMWgZ6qBuugkb5H8NvN"},
+  {name:"Nyhrox",twitter:"@nyhrox",wallet:"6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC"},
+  {name:"Prosciutto",twitter:"@prosciuttosol",wallet:"4EsY8HQB4Ak65diFrSHjwWhKSGC8sKmnzyusM993gk2w"},
+  {name:"Lucas",twitter:"@LockedInLucas",wallet:"B7FDzJnb7DLYH1A37tKEFss1RRSz5C7MYgTRRMaWzBqa"},
+  {name:"Sabby",twitter:"@sabby_eth",wallet:"9K18MstUaXmSFSBoa9qDTqWTnYhTZqdgEhuKRTVRgh6g"},
+  {name:"BagCalls",twitter:"@BagCalls",wallet:"4AHgEkTsGqY77qtde4UJn9yZCrbGcM7UM3vjT3qM4G5H"},
+  {name:"Dior",twitter:"@Dior100x",wallet:"D2wBctC1K2mEtA17i8ZfdEubkiksiAH2j8F7ri3ec71V"},
+  {name:"Izzy",twitter:"@degenIzzy",wallet:"42nsEk51owYM3uciuRvFerqK77yhXZyjBLRgkDzJPV2g"},
+  {name:"Chefin",twitter:"@Chefin100x",wallet:"6Qs6joB349h7zu1z9xRgPgMSmpBYLDQb2wtAecY4LysH"},
+  {name:"Rektober",twitter:"@rektober",wallet:"HCQb4Qrtk4qCfChDH8XvM5onymmCSmRj9bddV6QCPdRe"},
+  {name:"Imperator",twitter:"@imperooterxbt",wallet:"iWinRYGEWcaFFqWfgjh28jnqWL72XUMmUfhADpTQaRL"},
+  {name:"Hustler",twitter:"@JoeVargas",wallet:"HUS9ErdrDqpqQePbmfgJUTnDTE6eZ8ES62a25RihSK9U"},
+  {name:"Joji",twitter:"@metaversejoji",wallet:"525LueqAyZJueCoiisfWy6nyh4MTvmF4X9jSqi6efXJT"},
+  {name:"Mero",twitter:"@MeroFN",wallet:"7SvvTJSwcpNQCDGEt14zuoPFoSsaveGd7UWgiJGQLAHN"},
+  {name:"Sachs",twitter:"@gudmansachs",wallet:"3FDci33mzMKNdNxzSS9D13XyNZQAdfmpvtDZLWPbZiAU"},
+  {name:"Xelf",twitter:"@xelf_sol",wallet:"9Vk7pkBZ9KFJmzaPzNYjGedyz8qoKMQtnYyYi2AehNMT"},
+  {name:"Michi",twitter:"@michigems",wallet:"8YYDiCbPd4nM8TxrQEVdPA4aG8jys8R7Z1kKsgPL4pwh"},
+  {name:"Decu",twitter:"@Decu0x",wallet:"4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9"},
+  {name:"Merk",twitter:"@MerkTrading",wallet:"4jFPYSoUTRaFbFDJp9QpA1J5xJmMJYoWhiFTpoLPq6X"},
+  {name:"Xet",twitter:"@xet",wallet:"9yGxZ43ngT7LvwquVdUAYPvJzVyY65cS6mQvuJXjTEUc"},
+  {name:"Lunix",twitter:"@SolLunix",wallet:"4F2AHuw55m9ojKpFfsofmhAwB979ECVRFVurEam4phqU"},
+  {name:"Solana Plays",twitter:"@SolanaPlays",wallet:"D6JrzpAKtLT4XQmgVKxdKZwFxJ4HmZWVKmMfKEK4av6d"},
+  {name:"Bobby",twitter:"@retardmode",wallet:"DBmRHNbSsVX8F6NyVaaaiuGdwo1aYGawiy3jfNcvXYSC"},
+  {name:"Carti The Menace",twitter:"@CartiTheMenace",wallet:"3mPypxb7ViYEdLv4siFmESvY5w5ZKknwgmB4TPcZ77qe"},
+  {name:"Dan176",twitter:"@176Dan",wallet:"J2B5fnm2DAAUAGa4EaegwQFoYaN6B5FerGA5sjtQoaGM"},
+  {name:"CC2",twitter:"@CC2Ventures",wallet:"B3beyovNKBo4wF1uFrfGfpVeyEHjFyJPmEBciz7kpnoS"},
+  {name:"Frosty",twitter:"@ohFrostyyy",wallet:"EAnB5151L8ejp3SM6haLgyv3snk6oqc8acKgWEg9T5J"},
+  {name:"TheDefiApe",twitter:"@TheDefiApe",wallet:"ExKCuoAzJCgCVjU3CvNoL8vVrdESTWkx3ubj6rQXwQM4"},
+  {name:"Obijai",twitter:"@Obijai",wallet:"C4BWYccLsbeHgZzVupFZJGvJK2nQpn8em9WtzURH4gZW"},
+  {name:"Idontpaytaxes",twitter:"@untaxxable",wallet:"FEYmfSL4B3Hhk5BzyEJNpHRiwAoMvzdNe2oa1UTKmbYT"},
+  {name:"0xWinged",twitter:"@0xExorcized",wallet:"HrCPnDvDgbpbFxKxer6Pw3qEcfAQQNNjb6aJNFWgTEng"},
+  {name:"Sully",twitter:"@sullyfromDeets",wallet:"Ebk5ATdfrCuKi27dHZaw5YYsfREEzvvU8xeBhMxQoex6"},
+  {name:"Angi",twitter:"@angitradez",wallet:"AGnd5WTHMUbyK3kjjQPdQFM3TbWcuPTtkwBFWVUwiCLu"},
+  {name:"Lynk",twitter:"@lynk0x",wallet:"CSHktdVEmJybwNR9ft3sDfSc2UKgTPZZ8km26XfHYZDt"},
+  {name:"Publix",twitter:"@publixplays",wallet:"86AEJExyjeNNgcp7GrAvCXTDicf5aGWgoERbXFiG1EdD"},
+  {name:"Value & Time",twitter:"@valueandtime",wallet:"3nvC8cSrEBqFEXZjUpKfwZMPk7xYdqcnoxmFBjXiizVX"},
+  {name:"Monarky",twitter:"@MonarkyMemes",wallet:"H9h6UV9cwWWogcTZ5gbzQ6Z3dYDNaiJ3mUWw3aGnE3Mc"},
+  {name:"Lyxe",twitter:"@cryptolyxe",wallet:"HLv6yCEpgjQV9PcKsvJpem8ESyULTyh9HjHn9CtqSek1"},
+  {name:"Jaden",twitter:"@JadenOnChain",wallet:"CqQKv6XdrMWrz3YuSwqTTcVoQK5eu4zNo3hps3M1Q3yo"},
+  {name:"Classic",twitter:"@mrclassic33",wallet:"DsqRyTUh1R37asYcVf1KdX4CNnz5DKEFmnXvgT4NfTPE"},
+  {name:"Robo",twitter:"@roboPBOC",wallet:"Gv7CnRo2L2SJ583XEfoKHKbmWK3wNoBDxVoJqMKJR4Nu"},
+  {name:"Red",twitter:"@redwithbag",wallet:"7ABz8qEFZTHPkovMDsmQkm64DZWN5wRtU7LEtD2ShkQ6"},
+  {name:"Mitch",twitter:"@1solinfeb",wallet:"4Be9CvxqHW6BYiRAxW9Q3xu1ycTMWaL5z8NX4HR3ha7t"},
+  {name:"Mezoteric",twitter:"@mezoteric",wallet:"EdDCRfDDeiiDXdntrP59abH4DXHFNU48zpMPYisDMjA7"},
+  {name:"The Doc",twitter:"@KayTheDoc",wallet:"DYAn4XpAkN5mhiXkRB7dGq4Jadnx6XYgu8L5b3WGhbrt"},
+  {name:"Earl",twitter:"@earlTrades",wallet:"F2SuErm4MviWJ2HzKXk2nuzBC6xe883CFWUDCPz6cyWm"},
+  {name:"Gh0stee",twitter:"@4GH0STEE",wallet:"2kv8X2a9bxnBM8NKLc6BBTX2z13GFNRL4oRotMUJRva9"},
+  {name:"Yenni",twitter:"@Yennii56",wallet:"5B52w1ZW9tuwUduueP5J7HXz5AcGfruGoX6YoAudvyxG"},
+  {name:"Trey",twitter:"@treysocial",wallet:"831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs"},
+  {name:"Mr. Frog",twitter:"@TheMisterFrog",wallet:"4DdrfiDHpmx55i4SPssxVzS9ZaKLb8qr45NKY9Er9nNh"},
+  {name:"404Flipped",twitter:"@404flipped",wallet:"AbcX4XBm7DJ3i9p29i6sU8WLmiW4FWY5tiwB9D6UBbcE"},
+  {name:"Groovy",twitter:"@0xGroovy",wallet:"34ZEH778zL8ctkLwxxERLX5ZnUu6MuFyX9CWrs8kucMw"},
+  {name:"Tahi",twitter:"@Tahifn",wallet:"5x8tfrJSn4Pt5gjQEMWDnoLvAzZ8rgJVTXiTpcwhbxmN"},
+  {name:"Qtdegen",twitter:"@qtdegen",wallet:"7tiRXPM4wwBMRMYzmywRAE6jveS3gDbNyxgRrEoU6RLA"},
+  {name:"MoneyMaykah",twitter:"@moneymaykah_",wallet:"2CXbN6nuTTb4vCrtYM89SfQHMMKGPAW4mvFe6Ht4Yo6z"},
+  {name:"Zinc",twitter:"@Zinc_ETH",wallet:"7N4bAyZX6z39RozQh7GC8VQmgjvjkkWmSyAt1wdMjEmq"},
+  {name:"Jerry",twitter:"@chefjerrry",wallet:"E33jP6RWVpGkv3fDVbuR5Ee6ak42tTKW9yYszqERtobs"},
+  {name:"Loopierr",twitter:"@Loopierr",wallet:"9yYya3F5EJoLnBNKW6z4bZvyQytMXzDcpU5D6yYr4jqL"},
+  {name:"Danny",twitter:"@0xSevere",wallet:"9FNz4MjPUmnJqTf6yEDbL1D4SsHVh7uA8zRHhR5K138r"},
+  {name:"Al4n",twitter:"@Al4neu",wallet:"2YJbcB9G8wePrpVBcT31o8JEed6L3abgyCjt5qkJMymV"},
+  {name:"Meechie",twitter:"@973Meech",wallet:"831qmkeGhfL8YpcXuhrug6nHj1YdK3aXMDQUCo85Auh1"},
+  {name:"Assasin.eth",twitter:"@assasin_eth",wallet:"6LChaYRYtEYjLEHhzo4HdEmgNwu2aia8CM8VhR9wn6n7"},
+  {name:"Casino",twitter:"@casino616",wallet:"8rvAsDKeAcEjEkiZMug9k8v1y8mW6gQQiMobd89Uy7qR"},
+  {name:"Latuche",twitter:"@Latuche95",wallet:"GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65"},
+  {name:"Absol",twitter:"@absolquant",wallet:"BXNiM7pqt9Ld3b2Hc8iT3mA5bSwoe9CRrtkSUs15SLWN"},
+  {name:"Oura",twitter:"@Oura456",wallet:"4WPTQA7BB4iRdrPhgNpJihGcxKh8T43gLjMn5PbEVfQw"},
+  {name:"Leens",twitter:"@leensx100",wallet:"7iabBMwmSvS4CFPcjW2XYZY53bUCHzXjCFEFhxeYP4CY"},
+  {name:"Rev",twitter:"@solrevv",wallet:"5TuiERc4X7EgZTxNmj8PHgzUAfNHZRLYHKp4DuiWevXv"},
+  {name:"dv",twitter:"@vibed333",wallet:"BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd"},
+  {name:"Kev",twitter:"@Kevsznx",wallet:"BTf4A2exGK9BCVDNzy65b9dUzXgMqB4weVkvTMFQsadd"},
+  {name:"Orange",twitter:"@OrangeSBS",wallet:"96sErVjEN7LNJ6Uvj63bdRWZxNuBngj56fnT9biHLKBf"},
+  {name:"Polar",twitter:"@polarsterrr",wallet:"4S9U8HckRngscHWrW418cG6Suw62dhEZzmyrT2hxSye5"},
+  {name:"TIL",twitter:"@tilcrypto",wallet:"EHg5YkU2SZBTvuT87rUsvxArGp3HLeye1fXaSDfuMyaf"},
+  {name:"Danny",twitter:"@cladzsol",wallet:"EaVboaPxFCYanjoNWdkxTbPvt57nhXGu5i6m9m6ZS2kK"},
+  {name:"Jalen",twitter:"@RipJalens",wallet:"F72vY99ihQsYwqEDCfz7igKXA5me6vN2zqVsVUTpw6qL"},
+  {name:"Jijo",twitter:"@jijo_exe",wallet:"4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk"},
+  {name:"Dave Portnoy",twitter:"@stoolpresidente",wallet:"5rkPDK4JnVAumgzeV2Zu8vjggMTtHdDtrsd5o9dhGZHD"},
+  {name:"Kreo",twitter:"@kreo444",wallet:"BCnqsPEtA1TkgednYEebRpkmwFRJDCjMQcKZMMtEdArc"},
+  {name:"Euris",twitter:"@Euris_JT",wallet:"DfMxre4cKmvogbLrPigxmibVTTQDuzjdXojWzjCXXhzj"},
+  {name:"Cented",twitter:"@Cented7",wallet:"CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o"},
+  {name:"Frank",twitter:"@frankdegods",wallet:"CRVidEDtEUTYZisCxBZkpELzhQc9eauMLR3FWg74tReL"},
+  {name:"Tim",twitter:"@timmpix1",wallet:"AJ6MGExeK7FXmeKkKPmALjcdXVStXYokYNv9uVfDRtvo"},
+  {name:"Waddles",twitter:"@waddles_eth",wallet:"73LnJ7G9ffBDjEBGgJDdgvLUhD5APLonKrNiHsKDCw5B"},
+  {name:"West",twitter:"@ratwizardx",wallet:"JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN"},
+  {name:"awkchan45",twitter:"@awkchan45",wallet:"3LYtEmYerFPeXgu1c9Y4553oMk2qVdcxiwWzDjzMkwPx"},
+  {name:"s1mple_s1mple",twitter:"@s1mple_s1mple",wallet:"AeLaMjzxErZt4drbWVWvcxpVyo8p94xu5vrg41eZPFe3"},
+  {name:"pandoraflips",twitter:"@pandoraflips",wallet:"UxuuMeyX2pZPHmGZ2w3Q8MysvExCAquMtvEfqp2etvm"},
+  {name:"radiance",twitter:"@radiancebrr",wallet:"FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke"},
+];
+
+// ---- helpers ----
+function timeAgo(ts) {
+  const s = Math.floor(Date.now() / 1000) - ts;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s/60)}m ago`;
+  if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+
+function fmtAmt(n) {
+  if (n === 0) return '0';
+  const abs = Math.abs(n);
+  if (abs >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (abs >= 1e3) return (n/1e3).toFixed(2) + 'K';
+  if (abs >= 1) return n.toFixed(4);
+  if (abs >= 0.0001) return n.toFixed(6);
+  return n.toExponential(2);
+}
+
+function fmtUSD(n) {
+  if (n === 0) return '$0';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(2);
+}
+
+function shortWallet(w) {
+  return w.slice(0,4) + '…' + w.slice(-4);
+}
+
+function avatarInitials(name) {
+  const words = name.split(/\s+/);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+// ---- state ----
+let selectedKol = null;
+let apiKey = localStorage.getItem('birdeye_key') || '';
+
+// ---- DOM refs ----
+const banner = document.getElementById('api-banner');
+const apiInput = document.getElementById('api-key-input');
+const saveKeyBtn = document.getElementById('save-key-btn');
+const changeKeyBtn = document.getElementById('change-key-btn');
+const searchEl = document.getElementById('search');
+const kolList = document.getElementById('kol-list');
+const topbarName = document.getElementById('kol-display-name');
+const topbarHandle = document.getElementById('kol-display-handle');
+const topbarWallet = document.getElementById('kol-display-wallet');
+const refreshBtn = document.getElementById('refresh-btn');
+const emptyState = document.getElementById('empty-state');
+const loadingState = document.getElementById('loading-state');
+const loadingMsg = document.getElementById('loading-msg');
+const errorState = document.getElementById('error-state');
+const errorMsg = document.getElementById('error-msg');
+const retryBtn = document.getElementById('retry-btn');
+const dataSection = document.getElementById('data-section');
+const statCount = document.getElementById('stat-count');
+const statVolume = document.getElementById('stat-volume');
+const statAvg = document.getElementById('stat-avg');
+const statLast = document.getElementById('stat-last');
+const swapTbody = document.getElementById('swap-tbody');
+
+// ---- init ----
+if (apiKey) banner.classList.add('hidden');
+
+saveKeyBtn.addEventListener('click', () => {
+  const val = apiInput.value.trim();
+  if (!val) return;
+  apiKey = val;
+  localStorage.setItem('birdeye_key', val);
+  banner.classList.add('hidden');
+});
+
+apiInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveKeyBtn.click(); });
+
+changeKeyBtn.addEventListener('click', () => {
+  apiInput.value = apiKey;
+  banner.classList.remove('hidden');
+  apiInput.focus();
+});
+
+refreshBtn.addEventListener('click', () => {
+  if (selectedKol) fetchSwaps(selectedKol);
+});
+
+retryBtn.addEventListener('click', () => {
+  if (selectedKol) fetchSwaps(selectedKol);
+});
+
+// ---- render sidebar ----
+function renderList(filter) {
+  const q = (filter || '').toLowerCase();
+  kolList.innerHTML = '';
+  KOLS.forEach((kol, i) => {
+    if (q && !kol.name.toLowerCase().includes(q) && !kol.twitter.toLowerCase().includes(q)) return;
+    const item = document.createElement('div');
+    item.className = 'kol-item' + (selectedKol === kol ? ' active' : '');
+    item.dataset.idx = i;
+    item.innerHTML = `
+      <div class="kol-avatar">${avatarInitials(kol.name)}</div>
+      <div class="kol-info">
+        <div class="kol-name">${kol.name}</div>
+        <div class="kol-handle">${kol.twitter}</div>
+      </div>`;
+    item.addEventListener('click', () => selectKol(kol));
+    kolList.appendChild(item);
+  });
+}
+
+searchEl.addEventListener('input', () => renderList(searchEl.value));
+renderList();
+
+// ---- select KOL ----
+function selectKol(kol) {
+  selectedKol = kol;
+  renderList(searchEl.value);
+
+  // topbar
+  topbarName.textContent = kol.name;
+  topbarName.style.color = '';
+  topbarName.style.fontSize = '18px';
+  topbarName.style.fontWeight = '700';
+  topbarHandle.textContent = kol.twitter;
+  topbarHandle.style.display = '';
+  topbarWallet.textContent = shortWallet(kol.wallet);
+  topbarWallet.style.display = '';
+  refreshBtn.disabled = false;
+
+  fetchSwaps(kol);
+}
+
+// ---- fetch ----
+async function fetchSwaps(kol) {
+  if (!apiKey) {
+    banner.classList.remove('hidden');
+    return;
+  }
+
+  setUIState('loading', `Fetching swaps for ${kol.name}…`);
+
+  const url = `https://public-api.birdeye.so/v1/wallet/tx_list?wallet=${kol.wallet}&limit=20&tx_type=swap`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { 'X-API-KEY': apiKey.trim(), 'x-chain': 'solana' }
+    });
+
+    if (!res.ok) {
+      let detail = '';
+      try { const e = await res.json(); detail = e?.message || e?.error || ''; } catch {}
+      if (res.status === 401 || res.status === 403) {
+        setUIState('error', `API key rejected (${res.status})${detail ? ': ' + detail : ' — check your Birdeye key and plan tier'}`);
+      } else {
+        setUIState('error', `API error ${res.status}${detail ? ': ' + detail : ': ' + res.statusText}`);
+      }
+      return;
+    }
+
+    const json = await res.json();
+    const txs = json?.data?.items ?? json?.data?.data?.solana ?? json?.data?.solana ?? json?.data ?? [];
+
+    if (!txs.length) {
+      setUIState('empty');
+      return;
+    }
+
+    renderData(txs);
+  } catch (err) {
+    setUIState('error', `Network error: ${err.message}`);
+  }
+}
+
+// ---- UI state ----
+function setUIState(state, msg) {
+  emptyState.style.display = 'none';
+  loadingState.classList.remove('visible');
+  errorState.classList.remove('visible');
+  dataSection.classList.remove('visible');
+  const icon = refreshBtn.querySelector('.refresh-icon');
+
+  if (state === 'loading') {
+    loadingState.classList.add('visible');
+    loadingMsg.textContent = msg || 'Fetching swaps…';
+    refreshBtn.disabled = true;
+    icon.classList.add('spinning');
+  } else if (state === 'error') {
+    errorState.classList.add('visible');
+    errorMsg.textContent = msg;
+    refreshBtn.disabled = false;
+    icon.classList.remove('spinning');
+  } else if (state === 'empty') {
+    emptyState.style.display = 'flex';
+    emptyState.querySelector('div:last-child').textContent = 'No swap transactions found for this wallet';
+    refreshBtn.disabled = false;
+    icon.classList.remove('spinning');
+  } else if (state === 'data') {
+    dataSection.classList.add('visible');
+    refreshBtn.disabled = false;
+    icon.classList.remove('spinning');
+  }
+}
+
+// ---- render data ----
+function renderData(txs) {
+  // stats
+  const count = txs.length;
+  const totalVol = txs.reduce((s, t) => s + (t.value || 0), 0);
+  const avgSwap = count ? totalVol / count : 0;
+  const lastTs = txs.reduce((m, t) => Math.max(m, t.blockUnixTime || 0), 0);
+
+  statCount.textContent = count;
+  statVolume.textContent = fmtUSD(totalVol);
+  statAvg.textContent = fmtUSD(avgSwap);
+  statLast.textContent = lastTs ? timeAgo(lastTs) : '—';
+
+  // table
+  swapTbody.innerHTML = '';
+  txs.forEach((tx, i) => {
+    const changes = tx.balanceChange || [];
+    const sold = changes.filter(c => c.amount < 0);
+    const bought = changes.filter(c => c.amount > 0);
+
+    const soldPills = sold.map(c => {
+      const sym = c.symbol || (c.tokenAddress ? c.tokenAddress.slice(0,4) : '?');
+      return `<span class="pill pill-red"><span class="pill-sym">${sym}</span><span class="pill-amt">${fmtAmt(Math.abs(c.amount))}</span></span>`;
+    }).join(' ') || '<span style="color:var(--muted);font-size:11px;font-family:var(--mono)">—</span>';
+
+    const boughtPills = bought.map(c => {
+      const sym = c.symbol || (c.tokenAddress ? c.tokenAddress.slice(0,4) : '?');
+      return `<span class="pill pill-green"><span class="pill-sym">${sym}</span><span class="pill-amt">${fmtAmt(c.amount)}</span></span>`;
+    }).join(' ') || '<span style="color:var(--muted);font-size:11px;font-family:var(--mono)">—</span>';
+
+    const time = tx.blockUnixTime ? timeAgo(tx.blockUnixTime) : '—';
+    const val = tx.value ? fmtUSD(tx.value) : '—';
+    const txShort = tx.txHash ? tx.txHash.slice(0,8) + '…' : '—';
+    const txLink = tx.txHash
+      ? `<a href="https://solscan.io/tx/${tx.txHash}" target="_blank" rel="noopener">${txShort}</a>`
+      : txShort;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="td-num">${i + 1}</td>
+      <td class="td-time">${time}</td>
+      <td>${soldPills}</td>
+      <td class="td-arrow">→</td>
+      <td>${boughtPills}</td>
+      <td class="td-value">${val}</td>
+      <td class="td-tx">${txLink}</td>`;
+    swapTbody.appendChild(tr);
+  });
+
+  setUIState('data');
+}
+
+</script>
+</body>
+</html>
