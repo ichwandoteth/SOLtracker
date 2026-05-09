@@ -1,6 +1,9 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { AlertCircle, RefreshCw, Inbox } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import type { Kol, Swap } from '@/types'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
@@ -44,43 +47,59 @@ export default function Dashboard() {
   }, [selected, fetchSwaps])
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar selected={selected} onSelect={handleSelect} />
 
       <div className="flex flex-col flex-1 overflow-hidden">
         <Topbar selected={selected} loading={status === 'loading'} onRefresh={handleRefresh} />
 
         <main className="flex-1 overflow-y-auto p-6">
+
           {status === 'idle' && (
-            <div className="flex flex-col items-center justify-center h-full gap-3 text-muted">
-              <span className="text-5xl opacity-20">⬡</span>
-              <p className="text-sm">Pick a wallet from the sidebar</p>
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
+              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="opacity-40">
+                  <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/>
+                </svg>
+              </div>
+              <div className="text-center">
+                <p className="text-sm font-medium text-foreground">No wallet selected</p>
+                <p className="text-xs text-muted-foreground mt-1">Pick a KOL from the sidebar to see their swaps</p>
+              </div>
             </div>
           )}
 
           {status === 'loading' && (
-            <div className="flex flex-col items-center justify-center h-full gap-4 text-muted">
-              <div className="w-9 h-9 border-2 border-border border-t-accent rounded-full animate-spin" />
-              <p className="text-sm">Fetching swaps for {selected?.name}…</p>
+            <div className="flex flex-col items-center justify-center h-full gap-4">
+              <div className="w-10 h-10 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+              <div className="text-center">
+                <p className="text-sm font-medium text-foreground">Loading swaps</p>
+                <p className="text-xs text-muted-foreground mt-1">Fetching transactions for {selected?.name}…</p>
+              </div>
             </div>
           )}
 
           {status === 'error' && (
-            <div className="flex items-center gap-4 bg-red/8 border border-red/25 rounded-xl px-6 py-5 mb-5">
-              <p className="text-red text-sm flex-1">{errorMsg}</p>
-              <button
-                onClick={handleRefresh}
-                className="text-red text-sm bg-red/15 border border-red/30 rounded-md px-3.5 py-1.5 hover:bg-red/25 transition-colors"
-              >
-                Retry
-              </button>
-            </div>
+            <Card className="border-destructive/30 bg-destructive/5 mb-5">
+              <CardContent className="flex items-center gap-3 py-4 px-5">
+                <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                <p className="text-sm text-destructive flex-1">{errorMsg}</p>
+                <Button variant="destructive" size="sm" onClick={handleRefresh} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </Button>
+              </CardContent>
+            </Card>
           )}
 
           {status === 'done' && swaps.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full gap-3 text-muted">
-              <span className="text-5xl opacity-20">∅</span>
-              <p className="text-sm">No swap transactions found for this wallet</p>
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
+              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center">
+                <Inbox className="w-7 h-7 opacity-40" />
+              </div>
+              <div className="text-center">
+                <p className="text-sm font-medium text-foreground">No swaps found</p>
+                <p className="text-xs text-muted-foreground mt-1">No recent swap transactions for {selected?.name}</p>
+              </div>
             </div>
           )}
 
@@ -90,6 +109,7 @@ export default function Dashboard() {
               <SwapTable swaps={swaps} />
             </>
           )}
+
         </main>
       </div>
     </div>

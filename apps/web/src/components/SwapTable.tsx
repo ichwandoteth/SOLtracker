@@ -1,3 +1,9 @@
+import { ExternalLink, ArrowRight } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
 import type { Swap } from '@/types'
 import { timeAgo, fmtAmt, fmtUSD } from '@/lib/format'
 
@@ -5,70 +11,82 @@ interface Props {
   swaps: Swap[]
 }
 
-function TokenPill({ symbol, amount, side }: { symbol: string; amount: number; side: 'sold' | 'bought' }) {
-  const sold = side === 'sold'
+function TokenBadge({ symbol, amount, side }: { symbol: string; amount: number; side: 'sold' | 'bought' }) {
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[11px] border ${
-      sold
-        ? 'bg-red/10 text-red border-red/20'
-        : 'bg-green/10 text-green border-green/20'
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+      side === 'sold'
+        ? 'bg-red-50 text-red-600 border-red-200'
+        : 'bg-emerald-50 text-emerald-600 border-emerald-200'
     }`}>
-      <span className="font-bold">{symbol}</span>
-      <span className="opacity-80">{fmtAmt(amount)}</span>
+      <span>{symbol}</span>
+      <span className="font-mono opacity-75">{fmtAmt(amount)}</span>
     </span>
   )
 }
 
 export default function SwapTable({ swaps }: Props) {
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="bg-surface2 border-b border-border">
-            {['#', 'Time', 'Sold', '', 'Bought', 'Value USD', 'Tx'].map(h => (
-              <th key={h} className="px-3.5 py-2.5 text-left font-mono text-[10px] text-muted uppercase tracking-widest font-normal">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
+    <Card className="shadow-sm overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/50 hover:bg-muted/50">
+            <TableHead className="w-10 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">#</TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Time</TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Sold</TableHead>
+            <TableHead className="w-6"></TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Bought</TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Value</TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Platform</TableHead>
+            <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Tx</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {swaps.map((swap, i) => (
-            <tr key={swap.txHash || i} className="border-b border-border last:border-0 hover:bg-white/[0.02] transition-colors">
-              <td className="px-3.5 py-2.5 font-mono text-[11px] text-muted w-9">{i + 1}</td>
-              <td className="px-3.5 py-2.5 font-mono text-[11px] text-muted whitespace-nowrap">
+            <TableRow key={swap.txHash || i} className="hover:bg-muted/30">
+              <TableCell className="font-mono text-[11px] text-muted-foreground">{i + 1}</TableCell>
+              <TableCell className="font-mono text-[11px] text-muted-foreground whitespace-nowrap">
                 {swap.blockTime ? timeAgo(swap.blockTime) : '—'}
-              </td>
-              <td className="px-3.5 py-2.5">
+              </TableCell>
+              <TableCell>
                 {swap.sold.address
-                  ? <TokenPill symbol={swap.sold.symbol} amount={swap.sold.amount} side="sold" />
-                  : <span className="text-muted font-mono text-[11px]">—</span>}
-              </td>
-              <td className="px-3.5 py-2.5 text-muted text-sm">→</td>
-              <td className="px-3.5 py-2.5">
+                  ? <TokenBadge symbol={swap.sold.symbol} amount={swap.sold.amount} side="sold" />
+                  : <span className="text-muted-foreground text-xs">—</span>}
+              </TableCell>
+              <TableCell>
+                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+              </TableCell>
+              <TableCell>
                 {swap.bought.address
-                  ? <TokenPill symbol={swap.bought.symbol} amount={swap.bought.amount} side="bought" />
-                  : <span className="text-muted font-mono text-[11px]">—</span>}
-              </td>
-              <td className="px-3.5 py-2.5 font-mono text-[12px] text-text whitespace-nowrap">
+                  ? <TokenBadge symbol={swap.bought.symbol} amount={swap.bought.amount} side="bought" />
+                  : <span className="text-muted-foreground text-xs">—</span>}
+              </TableCell>
+              <TableCell className="font-mono text-[12px] text-foreground">
                 {swap.valueUsd != null ? fmtUSD(swap.valueUsd) : '—'}
-              </td>
-              <td className="px-3.5 py-2.5">
+              </TableCell>
+              <TableCell>
+                {swap.platform ? (
+                  <Badge variant="secondary" className="text-[10px] font-medium px-2 py-0.5 capitalize">
+                    {swap.platform.toLowerCase()}
+                  </Badge>
+                ) : '—'}
+              </TableCell>
+              <TableCell>
                 {swap.txHash ? (
                   <a
                     href={`https://solscan.io/tx/${swap.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[11px] text-accent border-b border-accent-dim hover:border-accent transition-colors"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:text-primary/70 transition-colors"
                   >
-                    {swap.txHash.slice(0, 8)}…
+                    {swap.txHash.slice(0, 6)}…
+                    <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : '—'}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </Card>
   )
 }

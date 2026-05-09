@@ -1,15 +1,71 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-space-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
 
 @layer base {
+  :root {
+    --background: oklch(0.98 0.003 270);
+    --foreground: oklch(0.13 0.02 270);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.13 0.02 270);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.13 0.02 270);
+    --primary: oklch(0.58 0.22 277);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.95 0.04 277);
+    --secondary-foreground: oklch(0.45 0.18 277);
+    --muted: oklch(0.96 0.005 270);
+    --muted-foreground: oklch(0.52 0.015 270);
+    --accent: oklch(0.95 0.04 277);
+    --accent-foreground: oklch(0.45 0.18 277);
+    --destructive: oklch(0.59 0.22 27);
+    --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.91 0.006 270);
+    --input: oklch(0.91 0.006 270);
+    --ring: oklch(0.58 0.22 277);
+    --radius: 0.75rem;
+  }
+
   html, body {
-    @apply bg-bg text-text;
     height: 100%;
     overflow: hidden;
   }
 
-  ::-webkit-scrollbar { width: 4px; }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
 }
